@@ -333,7 +333,7 @@ export function SubmissionPanel({
       )}
 
       {/* Audit trail for any existing submission */}
-      {existing && !submitted && audit && (
+      {existing && audit && (
         <ul style={{ paddingLeft: 18, marginTop: 12 }}>
           {audit.map((row) => (
             <li key={row.id} style={{ marginBottom: 6, fontSize: 13 }}>
