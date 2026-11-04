@@ -45,5 +45,8 @@ backend/.migration-work/
 # TypeScript incremental build artifacts
 *.tsbuildinfo
 
+# MCP server build output
+mcp/dist/
+
 # One-off debugging scripts (tmp-*)
 backend/scripts/tmp-*
