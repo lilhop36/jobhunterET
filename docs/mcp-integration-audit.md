@@ -222,7 +222,7 @@ registry. Do not reuse older v1 examples blindly.
 | Modern STDIO entry point | `serveStdio(createServer, { onerror })` - negotiates 2026-07-28 and legacy 2025-era `initialize` clients; calls the factory once per instance |
 | Legacy-only entry point | `new StdioServerTransport()` + `server.connect(...)` - serves 2025-era clients only |
 | Tool registration | `server.registerTool(name, { description, inputSchema }, handler)` |
-| Tool names | 1-64 chars, `[A-Za-z0-9_.-/]`; the proposed snake_case names are valid |
+| Tool names | 1-128 chars, `[A-Za-z0-9_.-]` in the 2026-07-28 spec (SEP-986's earlier 1-64 / `/` rule is superseded); the proposed snake_case names are valid |
 | STDIO logging | **never write to stdout** (it corrupts JSON-RPC); use stderr or a file |
 | Inspector | `npx @modelcontextprotocol/inspector --cli node build/index.js --protocol-era modern --method tools/list`, then repeat with `--protocol-era legacy` |
 
@@ -355,6 +355,7 @@ What was **not** done:
 - [TypeScript SDK v2](https://ts.sdk.modelcontextprotocol.io/v2/)
 - [SEP-986 tool-name format](https://modelcontextprotocol.io/seps/986-specify-format-for-tool-names)
 - [Local server security](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/local-server-security)
+- Phase 11.2 design: [MCP Server Architecture and Tool Contracts](./mcp-server-design.md)
 - Project docs: [Application Tracking](./application-tracking.md),
   [Application Drafts](./application-drafts.md),
   [Submissions](./submissions.md), [Architecture Overview](./architecture-overview.md)

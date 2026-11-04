@@ -317,6 +317,7 @@ SQLite is a single-writer database. Do not run multiple backend replicas against
 - [Submissions](./submissions.md) - controlled submission of an approved revision, manual fallback, receipts and audit
 - [Application Tracking](./application-tracking.md) - candidate-controlled timeline, interviews, offers, rejections and withdrawal
 - [MCP Integration Audit](./mcp-integration-audit.md) - proposed MCP tools mapped to existing API routes, authentication model, gaps and protected operations
+- [MCP Server Design](./mcp-server-design.md) - Phase 11 package architecture, exact tool contracts, credential lifecycle, mutation policy and test plan
 - [Operations Runbook](./ops-runbook.md) — deployment, backup/restore, monitoring, troubleshooting
 - [Traceability Matrix](./traceability.md) — requirement → test mapping
 - [Category-Aware Collection](./plans/category-aware-collection.md) — implemented FAST/DEEP collection design
