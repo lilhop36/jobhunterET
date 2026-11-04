@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '../../lib/auth';
 import { RequireAuth, useApi, ErrorBox, Loading } from '../../lib/ui';
 import { ChevronDown } from 'lucide-react';
+import { TrackingOverview } from '../../components/tracking-overview';
 
 interface DraftSummary {
   id: string;
@@ -56,14 +57,13 @@ interface Board {
   discovered: { jobId: string; title: string; company: string }[];
 }
 
-const STAGES = ['DISCOVERED', 'SAVED', 'APPLIED', 'ASSESSMENT', 'INTERVIEW', 'OFFER'];
+const STAGES = ['DISCOVERED', 'SAVED', 'APPLIED', 'UNDER_REVIEW', 'ASSESSMENT', 'INTERVIEW', 'OFFER'];
 const TERMINAL = ['REJECTED', 'WITHDRAWN'];
 
 export default function ApplicationsPage() {
   const { api } = useAuth();
   const { data, err, loading, reload } = useApi<Board>('/api/applications');
   const [showTerminal, setShowTerminal] = useState(false);
-  const [busyId, setBusyId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<DraftSummary[] | null>(null);
   const [submissions, setSubmissions] = useState<SubmissionSummary[] | null>(null);
 
@@ -88,22 +88,11 @@ export default function ApplicationsPage() {
     };
   }, [api]);
 
-  const setStage = async (jobId: string, stage: string) => {
-    setBusyId(jobId);
-    try {
-      await api(`/api/applications/${jobId}/stage`, { method: 'POST', body: JSON.stringify({ stage }) });
-      reload();
-    } catch (e: any) {
-      console.error('Failed to update stage:', e);
-    } finally {
-      setBusyId(null);
-    }
-  };
-
   return (
     <RequireAuth>
       <h1>Applications</h1>
       <p className="subtitle">Your pipeline: Discovered → Saved → Applied → … → Offer.</p>
+      <TrackingOverview />
       {err && !loading && <ErrorBox msg={err} onRetry={reload} />}
       {loading && <Loading />}
 
@@ -127,18 +116,13 @@ export default function ApplicationsPage() {
                       {days}d in stage
                       {a.followUp && ` · follow-up ${new Date(a.followUp).toLocaleDateString()}`}
                     </div>
-                    <div style={{ display: 'flex', gap: 4, marginTop: 4, flexWrap: 'wrap' }}>
-                      {STAGES.filter((s) => Math.abs(STAGES.indexOf(s) - STAGES.indexOf(stage)) === 1)
-                        .map((s) => (
-                          <button key={s} className="btn ghost small" disabled={busyId === a.jobId} onClick={() => setStage(a.jobId, s)}>
-                            {s}
-                          </button>
-                        ))}
-                        {!TERMINAL.includes(stage) && (
-                          <button className="btn danger small" disabled={busyId === a.jobId} onClick={() => setStage(a.jobId, 'REJECTED')}>
-                            Reject
-                          </button>
-                        )}
+                    <div style={{ display: 'flex', gap: 4, marginTop: 6, flexWrap: 'wrap' }}>
+                      <Link
+                        href={`/jobs/${a.jobId}#application-tracking`}
+                        className="btn ghost small"
+                      >
+                        Record progress
+                      </Link>
                     </div>
                   </div>
                   );
@@ -266,9 +250,13 @@ export default function ApplicationsPage() {
                       <div key={a.jobId} style={{ marginBottom: 10, fontSize: 13.5 }}>
                         <strong>{a.title}</strong>
                         <div className="muted">{a.company}</div>
-                        <button className="btn ghost small" onClick={() => setStage(a.jobId, 'DISCOVERED')}>
-                          Restore
-                        </button>
+                        <Link
+                          href={`/jobs/${a.jobId}#application-tracking`}
+                          className="btn ghost small"
+                          style={{ marginTop: 4 }}
+                        >
+                          Open record
+                        </Link>
                       </div>
                     ))}
                   </div>

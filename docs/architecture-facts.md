@@ -22,15 +22,15 @@
 ## Inventory
 | Fact | Value |
 |---|---|
-| Prisma models | 28 |
-| NestJS feature modules | 18 |
-| Frontend page routes | 18 |
+| Prisma models | 40 |
+| NestJS feature modules | 22 |
+| Frontend page routes | 19 |
 | Web job sources | 12 |
 | Telegram channels | 3 |
 | Collection endpoints | 15 |
 | Adapter classes | 13 |
-| Test spec files | 35 |
-| Test declarations | 401 |
+| Test spec files | 45 |
+| Test declarations | 537 |
 | CI jobs | 6 |
 
 ## Prisma models
@@ -55,8 +55,20 @@
 - `Job`
 - `JobSkill`
 - `JobMatch`
+- `ApplicationPackage`
+- `ApplicationDraft`
+- `ApplicationDraftRevision`
+- `ApplicationApproval`
+- `ApplicationArtifact`
+- `ApplicationAuditLog`
+- `ApplicationSubmission`
+- `SubmissionEvent`
 - `Application`
 - `ApplicationTransition`
+- `ApplicationEvent`
+- `Interview`
+- `ApplicationFollowUp`
+- `ApplicationEvidence`
 - `Notification`
 - `SearchProfile`
 - `Digest`
@@ -89,6 +101,8 @@ Adapter classes (13): `arbeitnow.adapter.ts`, `elelanajobs.adapter.ts`, `etcaree
 
 - `account`
 - `admin`
+- `application-docs`
+- `application-drafts`
 - `applications`
 - `auth`
 - `dashboard`
@@ -104,12 +118,15 @@ Adapter classes (13): `arbeitnow.adapter.ts`, `elelanajobs.adapter.ts`, `etcaree
 - `saved-jobs`
 - `searches`
 - `sources`
+- `submissions`
 - `telegram`
+- `tracking`
 
 ## Frontend routes
 
 - `/admin/dashboard`
 - `/admin/users`
+- `/application-drafts/[id]`
 - `/applications`
 - `/dashboard`
 - `/error`
@@ -148,6 +165,8 @@ Match cycle default: `10m` (override with `MATCH_CYCLE_INTERVAL`).
 | `account.service.spec.ts` | 7 |
 | `adapters.spec.ts` | 55 |
 | `admin.service.spec.ts` | 8 |
+| `application-docs.service.spec.ts` | 8 |
+| `application-drafts.service.spec.ts` | 19 |
 | `applications.service.spec.ts` | 6 |
 | `auth.controller.spec.ts` | 4 |
 | `auth.service.spec.ts` | 9 |
@@ -155,19 +174,22 @@ Match cycle default: `10m` (override with `MATCH_CYCLE_INTERVAL`).
 | `category-mapper.spec.ts` | 9 |
 | `cv-parser.spec.ts` | 9 |
 | `digest.service.spec.ts` | 8 |
+| `draft-content.spec.ts` | 7 |
+| `draft-validation.spec.ts` | 10 |
 | `elelanajobs.adapter.spec.ts` | 7 |
 | `ethiopia-eligibility.spec.ts` | 13 |
 | `events.controller.spec.ts` | 6 |
 | `exclusive.spec.ts` | 4 |
 | `fetch-timeout.spec.ts` | 3 |
+| `generator.spec.ts` | 10 |
 | `integration.spec.ts` | 10 |
 | `job-fidelity.spec.ts` | 31 |
 | `jobs.service.spec.ts` | 4 |
 | `keyset.spec.ts` | 10 |
 | `lifecycle.service.spec.ts` | 13 |
 | `lifecycle.tasks.spec.ts` | 9 |
-| `matching-engine.spec.ts` | 34 |
-| `matching.service.spec.ts` | 4 |
+| `matching-engine.spec.ts` | 45 |
+| `matching.service.spec.ts` | 5 |
 | `notifications.service.spec.ts` | 7 |
 | `parse-port.spec.ts` | 3 |
 | `prisma.service.spec.ts` | 6 |
@@ -177,7 +199,12 @@ Match cycle default: `10m` (override with `MATCH_CYCLE_INTERVAL`).
 | `security.spec.ts` | 14 |
 | `sources.controller.spec.ts` | 4 |
 | `sources.service.spec.ts` | 41 |
+| `submission-channel.spec.ts` | 7 |
+| `submission-validation.spec.ts` | 10 |
+| `submissions.service.spec.ts` | 22 |
 | `telegram-channel.spec.ts` | 11 |
 | `telegram.service.spec.ts` | 16 |
+| `tracking.service.spec.ts` | 19 |
+| `tracking.types.spec.ts` | 12 |
 | `url-safety.spec.ts` | 11 |
-| **Total** | **401** |
+| **Total** | **537** |

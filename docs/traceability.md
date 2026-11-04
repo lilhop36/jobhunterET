@@ -50,7 +50,7 @@ that its code paths are exhaustively asserted.
 | Non-Functional Requirements | 9 | 5 | 0 | 56% |
 | **Total** | **85** | **77** | **4** | **95%** |
 
-Derived from 85 requirement headings in `JobHunter_SRS_v2.3.md` and 534 test titles across 41 spec files (backend + frontend e2e).
+Derived from 85 requirement headings in `JobHunter_SRS_v2.3.md` and 702 test titles across 51 spec files (backend + frontend e2e).
 **43** are cited by a `describe`/`it` title that names the ID; the remaining **34** are credited through the audited mapping in `scripts/generate-traceability.js`, whose clauses are re-resolved against real test titles on every run — a clause that matches nothing fails the check.
 Coverage = 77 tested ÷ 81 in-scope = 95%. Deferred items are excluded from the denominator and each carries a quoted SRS line; if that line changes the generator fails.
 Of those, **2** counted toward coverage are marked **Tested (partial)**: their tests are real but one SRS clause is unimplemented — each shortfall is named in the matrix and in the gaps list.
@@ -285,6 +285,8 @@ places it outside the MVP.
 | account.service.spec.ts | 7 |
 | adapters.spec.ts | 55 |
 | admin.service.spec.ts | 8 |
+| application-docs.service.spec.ts | 8 |
+| application-drafts.service.spec.ts | 19 |
 | applications.service.spec.ts | 6 |
 | auth.controller.spec.ts | 4 |
 | auth.service.spec.ts | 9 |
@@ -292,19 +294,22 @@ places it outside the MVP.
 | category-mapper.spec.ts | 9 |
 | cv-parser.spec.ts | 9 |
 | digest.service.spec.ts | 8 |
+| draft-content.spec.ts | 7 |
+| draft-validation.spec.ts | 10 |
 | elelanajobs.adapter.spec.ts | 7 |
 | ethiopia-eligibility.spec.ts | 13 |
 | events.controller.spec.ts | 6 |
 | exclusive.spec.ts | 4 |
 | fetch-timeout.spec.ts | 3 |
+| generator.spec.ts | 10 |
 | integration.spec.ts | 10 |
 | job-fidelity.spec.ts | 31 |
 | jobs.service.spec.ts | 4 |
 | keyset.spec.ts | 10 |
 | lifecycle.service.spec.ts | 13 |
 | lifecycle.tasks.spec.ts | 9 |
-| matching-engine.spec.ts | 34 |
-| matching.service.spec.ts | 4 |
+| matching-engine.spec.ts | 45 |
+| matching.service.spec.ts | 5 |
 | notifications.service.spec.ts | 7 |
 | parse-port.spec.ts | 3 |
 | prisma.service.spec.ts | 6 |
@@ -314,10 +319,15 @@ places it outside the MVP.
 | security.spec.ts | 14 |
 | sources.controller.spec.ts | 4 |
 | sources.service.spec.ts | 41 |
+| submission-channel.spec.ts | 7 |
+| submission-validation.spec.ts | 10 |
+| submissions.service.spec.ts | 22 |
 | telegram-channel.spec.ts | 11 |
 | telegram.service.spec.ts | 16 |
+| tracking.service.spec.ts | 19 |
+| tracking.types.spec.ts | 12 |
 | url-safety.spec.ts | 11 |
-| **Total** | **401** |
+| **Total** | **537** |
 
 <!-- END GENERATED TEST INDEX -->
 

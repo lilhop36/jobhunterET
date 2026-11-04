@@ -42,6 +42,10 @@ model User {
   applicationAuditLogs ApplicationAuditLog[]
   applicationSubmissions ApplicationSubmission[]
   submissionEvents    SubmissionEvent[]
+  applicationEvents   ApplicationEvent[]
+  interviews          Interview[]
+  applicationFollowUps ApplicationFollowUp[]
+  applicationEvidence ApplicationEvidence[]
   locations           LocationPreference[]
   notifications       Notification[]
   searches            SearchProfile[]
@@ -160,6 +164,7 @@ model CvFile {
   label        String?
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   applicationArtifacts ApplicationArtifact[]
+  evidence     ApplicationEvidence[]
 
   @@index([userId])
   @@index([userId, kind])
@@ -356,6 +361,10 @@ model Job {
   applicationPackages  ApplicationPackage[]
   applicationDrafts    ApplicationDraft[]
   applicationSubmissions ApplicationSubmission[]
+  applicationEvents    ApplicationEvent[]
+  interviews           Interview[]
+  applicationFollowUps ApplicationFollowUp[]
+  applicationEvidence  ApplicationEvidence[]
 
   @@unique([sourceId, sourceJobId])
   @@index([status])
@@ -580,6 +589,10 @@ model Application {
   job         Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   transitions ApplicationTransition[]
+  events      ApplicationEvent[]
+  interviews  Interview[]
+  followUps   ApplicationFollowUp[]
+  evidence    ApplicationEvidence[]
 
   @@unique([userId, jobId])
   @@index([userId])
@@ -595,6 +608,138 @@ model ApplicationTransition {
   application    Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 
   @@index([applicationId, transitionedAt])
+}
+
+// ── Phase 10: candidate-controlled application tracking ────────────────────
+// What happens to an application after it is sent. JobPilot is not the
+// employer's system and does not pretend to know what happens outside it:
+// every entry here is recorded because the candidate entered it, because
+// JobPilot observed its own action (a confirmed submission), or — in a future
+// phase — because an authorized integration proposed it. An imported proposal
+// stays UNCONFIRMED and never advances the pipeline or counts as an outcome
+// until the candidate reviews and confirms it.
+
+// The append-only timeline. Stage changes also appear here (kind STAGE_CHANGE)
+// so one screen can show the whole story with a timestamp and a source.
+model ApplicationEvent {
+  id            String    @id @default(cuid())
+  userId        String
+  jobId         String
+  applicationId String?
+  // STAGE_CHANGE | SUBMITTED | EMPLOYER_RESPONSE | INTERVIEW_INVITE | ASSESSMENT | OFFER | REJECTION | WITHDRAWAL | FOLLOW_UP | EVIDENCE | NOTE
+  kind          String    @default("NOTE")
+  // The stage after a stage-change event, when applicable
+  stage         String?
+  title         String?
+  // SQLite: JSON detail { direction, channel, subject, body, from, ... }
+  detail        String    @default("{}")
+  // Where the entry came from: CANDIDATE | SYSTEM | INTEGRATION
+  source        String    @default("CANDIDATE")
+  // CONFIRMED | UNCONFIRMED (UNCONFIRMED only ever comes from a future import)
+  confidence    String    @default("CONFIRMED")
+  occurredAt    DateTime  @default(now())
+  recordedAt    DateTime  @default(now())
+  confirmedAt   DateTime?
+  evidenceId    String?
+  actorUserId   String?
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job           Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  application   Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([userId, occurredAt])
+  @@index([applicationId, occurredAt])
+  @@index([userId, confidence])
+}
+
+// One interview round for a vacancy. The candidate records it (usually from an
+// invite they received); an invite proposed by a future integration stays
+// UNCONFIRMED until the candidate accepts it.
+model Interview {
+  id            String    @id @default(cuid())
+  userId        String
+  jobId         String
+  applicationId String?
+  round         Int       @default(1)
+  // PHONE | VIDEO | ONSITE | TECHNICAL | HR | PANEL | OTHER
+  kind          String    @default("VIDEO")
+  scheduledAt   DateTime?
+  durationMins  Int?
+  timezone      String?
+  location      String?
+  meetingUrl    String?
+  interviewer   String?
+  // PROPOSED | CONFIRMED | COMPLETED | CANCELLED | RESCHEDULED | NO_SHOW
+  status        String    @default("PROPOSED")
+  // PENDING | PASSED | FAILED | CANCELLED
+  outcome       String?
+  notes         String?
+  // CANDIDATE | SYSTEM | INTEGRATION
+  source        String    @default("CANDIDATE")
+  // CONFIRMED | UNCONFIRMED
+  confidence    String    @default("CONFIRMED")
+  confirmedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job           Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  application   Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([userId, scheduledAt])
+  @@index([applicationId])
+}
+
+// A follow-up, thank-you, or deadline the candidate wants to be reminded about.
+model ApplicationFollowUp {
+  id            String    @id @default(cuid())
+  userId        String
+  jobId         String
+  applicationId String?
+  // FOLLOW_UP | THANK_YOU | DEADLINE | NUDGE | OTHER
+  kind          String    @default("FOLLOW_UP")
+  title         String?
+  note          String?
+  dueAt         DateTime
+  // OPEN | DONE | CANCELLED
+  status        String    @default("OPEN")
+  completedAt   DateTime?
+  source        String    @default("CANDIDATE")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job           Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  application   Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([userId, dueAt])
+  @@index([status, dueAt])
+}
+
+// A piece of evidence backing the timeline: an uploaded file, an external link,
+// or a note. Real evidence is attached by the candidate; the module never
+// fabricates one.
+model ApplicationEvidence {
+  id            String   @id @default(cuid())
+  userId        String
+  jobId         String
+  applicationId String?
+  // CV | EMAIL_SCREENSHOT | OFFER_LETTER | INTERVIEW_NOTES | RECEIPT | LINK | NOTE | OTHER
+  kind          String   @default("OTHER")
+  label         String?
+  // Exactly one of fileId / externalUrl / note is expected
+  fileId        String?
+  externalUrl   String?
+  note          String?
+  // CANDIDATE | SYSTEM | INTEGRATION
+  source        String   @default("CANDIDATE")
+  // CONFIRMED | UNCONFIRMED
+  confidence    String   @default("CONFIRMED")
+  createdAt     DateTime @default(now())
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job           Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  application   Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  file          CvFile?      @relation(fields: [fileId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([applicationId])
 }
 
 model Notification {

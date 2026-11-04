@@ -15,14 +15,17 @@ const prisma = new PrismaClient();
 
 describe('FR-031a — transition graph', () => {
   const graph: Record<ApplicationStage, ApplicationStage[]> = {
-    DISCOVERED: ['SAVED', 'APPLIED', 'REJECTED'],
-    SAVED:      ['APPLIED', 'REJECTED'],
-    APPLIED:    ['ASSESSMENT', 'INTERVIEW', 'REJECTED', 'WITHDRAWN'],
-    ASSESSMENT: ['INTERVIEW', 'REJECTED', 'WITHDRAWN'],
-    INTERVIEW:  ['OFFER', 'REJECTED', 'WITHDRAWN'],
-    OFFER:      [],
-    REJECTED:   [],
-    WITHDRAWN:  [],
+    DISCOVERED:   ['SAVED', 'APPLIED', 'REJECTED'],
+    SAVED:        ['APPLIED', 'REJECTED'],
+    // Phase 10: UNDER_REVIEW is the normal state after a confirmed submission,
+    // and an employer can reject or make an offer from any review state.
+    APPLIED:      ['UNDER_REVIEW', 'ASSESSMENT', 'INTERVIEW', 'OFFER', 'REJECTED', 'WITHDRAWN'],
+    UNDER_REVIEW: ['ASSESSMENT', 'INTERVIEW', 'OFFER', 'REJECTED', 'WITHDRAWN'],
+    ASSESSMENT:   ['INTERVIEW', 'OFFER', 'REJECTED', 'WITHDRAWN'],
+    INTERVIEW:    ['OFFER', 'REJECTED', 'WITHDRAWN'],
+    OFFER:        ['REJECTED', 'WITHDRAWN'],
+    REJECTED:     [],
+    WITHDRAWN:    [],
   };
 
   it.each(Object.keys(graph) as ApplicationStage[])(
@@ -32,9 +35,15 @@ describe('FR-031a — transition graph', () => {
     },
   );
 
-  it('no illegal back-edges (SAVED→DISCOVERED, OFFER→REJECTED, etc.)', () => {
+  it('no illegal back-edges and outcomes stay terminal', () => {
+    // Nothing ever returns to DISCOVERED, and SAVED is only reachable from it.
+    for (const stage of Object.keys(VALID_TRANSITIONS) as ApplicationStage[]) {
+      expect(VALID_TRANSITIONS[stage]).not.toContain('DISCOVERED');
+      if (stage !== 'DISCOVERED') expect(VALID_TRANSITIONS[stage]).not.toContain('SAVED');
+    }
     expect(VALID_TRANSITIONS.SAVED).not.toContain('DISCOVERED');
-    expect(VALID_TRANSITIONS.OFFER).not.toContain('REJECTED');
+    // Outcomes are terminal. An offer can be rescinded (OFFER→REJECTED) or
+    // declined (OFFER→WITHDRAWN), but nothing leaves REJECTED or WITHDRAWN.
     expect(VALID_TRANSITIONS.REJECTED).toHaveLength(0);
     expect(VALID_TRANSITIONS.WITHDRAWN).toHaveLength(0);
   });

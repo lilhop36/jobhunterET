@@ -15,7 +15,7 @@
     "postgresql": "optional / not the current production target"
   },
   "prisma": {
-    "modelCount": 28,
+    "modelCount": 40,
     "models": [
       "User",
       "CandidateProfile",
@@ -37,8 +37,20 @@
       "Job",
       "JobSkill",
       "JobMatch",
+      "ApplicationPackage",
+      "ApplicationDraft",
+      "ApplicationDraftRevision",
+      "ApplicationApproval",
+      "ApplicationArtifact",
+      "ApplicationAuditLog",
+      "ApplicationSubmission",
+      "SubmissionEvent",
       "Application",
       "ApplicationTransition",
+      "ApplicationEvent",
+      "Interview",
+      "ApplicationFollowUp",
+      "ApplicationEvidence",
       "Notification",
       "SearchProfile",
       "Digest",
@@ -48,10 +60,12 @@
     ]
   },
   "backend": {
-    "featureModuleCount": 18,
+    "featureModuleCount": 22,
     "featureModules": [
       "account",
       "admin",
+      "application-docs",
+      "application-drafts",
       "applications",
       "auth",
       "dashboard",
@@ -67,11 +81,13 @@
       "saved-jobs",
       "searches",
       "sources",
-      "telegram"
+      "submissions",
+      "telegram",
+      "tracking"
     ],
-    "moduleFileCount": 20,
-    "specFileCount": 35,
-    "testDeclarations": 401,
+    "moduleFileCount": 24,
+    "specFileCount": 45,
+    "testDeclarations": 537,
     "tests": [
       {
         "file": "account.service.spec.ts",
@@ -84,6 +100,14 @@
       {
         "file": "admin.service.spec.ts",
         "declarations": 8
+      },
+      {
+        "file": "application-docs.service.spec.ts",
+        "declarations": 8
+      },
+      {
+        "file": "application-drafts.service.spec.ts",
+        "declarations": 19
       },
       {
         "file": "applications.service.spec.ts",
@@ -114,6 +138,14 @@
         "declarations": 8
       },
       {
+        "file": "draft-content.spec.ts",
+        "declarations": 7
+      },
+      {
+        "file": "draft-validation.spec.ts",
+        "declarations": 10
+      },
+      {
         "file": "elelanajobs.adapter.spec.ts",
         "declarations": 7
       },
@@ -132,6 +164,10 @@
       {
         "file": "fetch-timeout.spec.ts",
         "declarations": 3
+      },
+      {
+        "file": "generator.spec.ts",
+        "declarations": 10
       },
       {
         "file": "integration.spec.ts",
@@ -159,11 +195,11 @@
       },
       {
         "file": "matching-engine.spec.ts",
-        "declarations": 34
+        "declarations": 45
       },
       {
         "file": "matching.service.spec.ts",
-        "declarations": 4
+        "declarations": 5
       },
       {
         "file": "notifications.service.spec.ts",
@@ -202,6 +238,18 @@
         "declarations": 41
       },
       {
+        "file": "submission-channel.spec.ts",
+        "declarations": 7
+      },
+      {
+        "file": "submission-validation.spec.ts",
+        "declarations": 10
+      },
+      {
+        "file": "submissions.service.spec.ts",
+        "declarations": 22
+      },
+      {
         "file": "telegram-channel.spec.ts",
         "declarations": 11
       },
@@ -210,16 +258,25 @@
         "declarations": 16
       },
       {
+        "file": "tracking.service.spec.ts",
+        "declarations": 19
+      },
+      {
+        "file": "tracking.types.spec.ts",
+        "declarations": 12
+      },
+      {
         "file": "url-safety.spec.ts",
         "declarations": 11
       }
     ]
   },
   "frontend": {
-    "routeCount": 18,
+    "routeCount": 19,
     "routes": [
       "/admin/dashboard",
       "/admin/users",
+      "/application-drafts/[id]",
       "/applications",
       "/dashboard",
       "/error",

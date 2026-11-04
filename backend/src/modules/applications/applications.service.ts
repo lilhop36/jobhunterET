@@ -2,21 +2,27 @@ import { ConflictException, Inject, Injectable, NotFoundException, Optional } fr
 import { PrismaService } from '../../prisma/prisma.service';
 import { EventsService } from '../events/events.service';
 
-export type ApplicationStage = 'DISCOVERED' | 'SAVED' | 'APPLIED' | 'ASSESSMENT' | 'INTERVIEW' | 'OFFER' | 'REJECTED' | 'WITHDRAWN';
+export type ApplicationStage = 'DISCOVERED' | 'SAVED' | 'APPLIED' | 'UNDER_REVIEW' | 'ASSESSMENT' | 'INTERVIEW' | 'OFFER' | 'REJECTED' | 'WITHDRAWN';
 
 // FR-031a: allowed transitions per stage.
+//
+// Phase 10 adds UNDER_REVIEW (submitted, awaiting a decision) and lets a
+// candidate record an offer or rejection from any review state — an employer
+// can make an offer or reject without passing through every intermediate stage.
+// Every outcome remains terminal.
 export const VALID_TRANSITIONS: Record<ApplicationStage, ApplicationStage[]> = {
   DISCOVERED: ['SAVED', 'APPLIED', 'REJECTED'],
   SAVED: ['APPLIED', 'REJECTED'],
-  APPLIED: ['ASSESSMENT', 'INTERVIEW', 'REJECTED', 'WITHDRAWN'],
-  ASSESSMENT: ['INTERVIEW', 'REJECTED', 'WITHDRAWN'],
+  APPLIED: ['UNDER_REVIEW', 'ASSESSMENT', 'INTERVIEW', 'OFFER', 'REJECTED', 'WITHDRAWN'],
+  UNDER_REVIEW: ['ASSESSMENT', 'INTERVIEW', 'OFFER', 'REJECTED', 'WITHDRAWN'],
+  ASSESSMENT: ['INTERVIEW', 'OFFER', 'REJECTED', 'WITHDRAWN'],
   INTERVIEW: ['OFFER', 'REJECTED', 'WITHDRAWN'],
-  OFFER: [],
+  OFFER: ['REJECTED', 'WITHDRAWN'],
   REJECTED: [],
   WITHDRAWN: [],
 };
 
-const FOLLOW_UP_STAGES: ApplicationStage[] = ['APPLIED', 'ASSESSMENT', 'INTERVIEW'];
+const FOLLOW_UP_STAGES: ApplicationStage[] = ['APPLIED', 'UNDER_REVIEW', 'ASSESSMENT', 'INTERVIEW'];
 
 @Injectable()
 export class ApplicationsService {

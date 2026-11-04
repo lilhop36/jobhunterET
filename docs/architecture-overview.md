@@ -17,14 +17,14 @@ JobHunter is an automated job-matching agent for the Ethiopian tech market. It c
 |---|---|
 | Stack | Next.js 15.5, React 19.2, NestJS 10.4, Prisma 5.20, TypeScript 5.5 |
 | Production database | SQLite (Prisma provider: sqlite; Docker URL: `file:/app/data/prod.db`) |
-| Prisma models | 36 - User, CandidateProfile, CandidateEducation, CandidateExperience, CandidateProject, CandidateCertification, CandidateLanguage, CvFile, TelegramLink, Skill, CandidateSkill, TargetRole, LocationPreference, JobSource, JobSourceListing, SourceRun, SourceRunCategory, Job, JobSkill, JobMatch, ApplicationPackage, ApplicationDraft, ApplicationDraftRevision, ApplicationApproval, ApplicationArtifact, ApplicationAuditLog, ApplicationSubmission, SubmissionEvent, Application, ApplicationTransition, Notification, SearchProfile, Digest, MatchCycle, SystemLog, BotState |
-| NestJS feature modules | 21 - account, admin, application-docs, application-drafts, applications, auth, dashboard, digest, events, jobs, lifecycle, matches, matching, notifications, profile, salary, saved-jobs, searches, sources, submissions, telegram |
-| Frontend page routes | 18 |
+| Prisma models | 40 — User, CandidateProfile, CandidateEducation, CandidateExperience, CandidateProject, CandidateCertification, CandidateLanguage, CvFile, TelegramLink, Skill, CandidateSkill, TargetRole, LocationPreference, JobSource, JobSourceListing, SourceRun, SourceRunCategory, Job, JobSkill, JobMatch, ApplicationPackage, ApplicationDraft, ApplicationDraftRevision, ApplicationApproval, ApplicationArtifact, ApplicationAuditLog, ApplicationSubmission, SubmissionEvent, Application, ApplicationTransition, ApplicationEvent, Interview, ApplicationFollowUp, ApplicationEvidence, Notification, SearchProfile, Digest, MatchCycle, SystemLog, BotState |
+| NestJS feature modules | 22 — account, admin, application-docs, application-drafts, applications, auth, dashboard, digest, events, jobs, lifecycle, matches, matching, notifications, profile, salary, saved-jobs, searches, sources, submissions, telegram, tracking |
+| Frontend page routes | 19 |
 | Web job sources | 12 — ReliefWeb (Ethiopia), Remotive, Arbeitnow, EthioJobs, Ethio NGO Jobs, GeezJobs, ET Careers, Jobicy, RemoteOK, Landing.jobs, Hagere Jobs, ElelanaJobs |
 | Telegram channels | 3 — ElelanaJobs (Telegram), ShegerJobs (Telegram), EthioJobVacancy (Telegram) |
 | Adapter classes | 13 (12 web + 1 parameterized Telegram) |
 | Collection endpoints | 15 (12 web + 3 Telegram) |
-| Test spec files | 35 (401 `it`/`test` declarations; parameterized cases expand at runtime) |
+| Test spec files | 45 (537 `it`/`test` declarations; parameterized cases expand at runtime) |
 | CI jobs | 6 — lint-and-typecheck, test-backend, build-frontend, security, architecture, runtime-verification |
 
 <!-- END GENERATED OVERVIEW FACTS -->
@@ -66,13 +66,15 @@ JobHunter is an automated job-matching agent for the Ethiopian tech market. It c
                            │ Prisma
 ┌──────────────────────────▼──────────────────────────────────────┐
 │                          SQLite                                 │
-│                 34 Prisma models (single node)                  │
+│                 40 Prisma models (single node)                  │
 │  User · CandidateProfile · CvFile · TelegramLink · Skill        │
 │  CandidateSkill · TargetRole · LocationPreference · JobSource   │
 │  SourceRun · SourceRunCategory · Job · JobSkill · JobMatch      │
 │  ApplicationPackage · ApplicationDraft · ApplicationDraftRevision│
 │  ApplicationApproval · ApplicationArtifact · ApplicationAuditLog │
-│  Application · ApplicationTransition · Notification             │
+│  ApplicationSubmission · SubmissionEvent · Application          │
+│  ApplicationTransition · ApplicationEvent · Interview           │
+│  ApplicationFollowUp · ApplicationEvidence · Notification       │
 │  SearchProfile · Digest · MatchCycle · SystemLog · BotState     │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -171,6 +173,7 @@ Notifications are deduplicated per `(user, job)` pair and rate-limited per chat.
 | `application-docs` | Deterministic, versioned application packages (CV, cover letter, screening answers) from verified profile data | `generator.ts`, `application-docs.service.ts` |
 | `application-drafts` | Editable drafts over a package with immutable revisions, validation and human-bound approval | `application-drafts.service.ts`, `draft-validation.ts`, `draft-content.ts` |
 | `submissions` | Controlled submission of the exact approved revision through the official channel, with duplicate protection, receipts and audit events | `submissions.service.ts`, `submission-channel.ts`, `submission-validation.ts` |
+| `tracking` | Candidate-controlled timeline: employer responses, interviews, assessments, offers, rejections, withdrawals, follow-ups and evidence. Imports stay unconfirmed until reviewed | `tracking.service.ts`, `tracking.types.ts` |
 | `saved-jobs` | Toggle save/unsave per user | `saved-jobs.service.ts` |
 | `searches` | Saved search profiles (manual run) | `searches.service.ts` |
 | `digest` | Daily digest generation, per-user top matches | `digest.service.ts` |
@@ -197,7 +200,7 @@ inside the same transaction as the profile fields.
 
 ---
 
-## Data Model (36 Prisma Models)
+## Data Model (40 Prisma Models)
 
 ```
 User ──┬── CandidateProfile ── CandidateEducation / CandidateExperience /
@@ -211,7 +214,8 @@ User ──┬── CandidateProfile ── CandidateEducation / CandidateExper
        ├── ApplicationDraft ── ApplicationDraftRevision / ApplicationApproval /
        │                      ApplicationArtifact / ApplicationAuditLog
        ├── ApplicationSubmission ── SubmissionEvent
-       ├── Application ── ApplicationTransition
+       ├── Application ── ApplicationTransition / ApplicationEvent /
+       │                  Interview / ApplicationFollowUp / ApplicationEvidence
        ├── Notification
        ├── SearchProfile
        ├── Digest
@@ -242,7 +246,7 @@ Saved jobs are not a separate table: saving is represented by an `Application` r
 | `/jobs/[id]` | Job detail with match score, save/apply actions |
 | `/matches` | Scored matches with recalculate trigger |
 | `/inbox` | Web inbox fallback for missed Telegram alerts |
-| `/applications` | Kanban-style tracking (SAVED → APPLIED → INTERVIEW → etc.) |
+| `/applications` | Pipeline view (Discovered → … → Offer) plus analytics, drafts, submissions and links to each candidate-controlled tracking record |
 | `/saved` | Bookmarked jobs |
 | `/searches` | Saved search profiles |
 | `/sources` | Source health monitoring (admin) |
@@ -265,6 +269,8 @@ Saved jobs are not a separate table: saving is represented by an `Application` r
 5. **Pseudonymization on deletion**: Account deletion preserves data integrity by pseudonymizing rather than hard-deleting, so match history and application records remain queryable.
 
 6. **SQLite first**: The production topology is a single Node process with a SQLite file on a persistent volume. This is deliberate for a zero-budget, single-node deployment. Multi-instance or managed hosting requires PostgreSQL first.
+
+7. **Candidate-controlled tracking**: JobPilot is not the employer's system. An employer response, interview, offer, rejection or withdrawal is recorded only because the candidate entered it (or confirmed an import), and every timeline entry carries its `source` and `confidence`. Imported suggestions stay `UNCONFIRMED` and cannot move the pipeline or count as an outcome. Withdrawal is a prepare → send yourself → confirm flow, never an internal status flip. See [Application Tracking](./application-tracking.md).
 
 ---
 
@@ -309,6 +315,7 @@ SQLite is a single-writer database. Do not run multiple backend replicas against
 - [Application Documents](./application-documents.md) — deterministic, versioned CV / cover letter generation
 - [Application Drafts](./application-drafts.md) - editable drafts, immutable revisions, validation and human-bound approval
 - [Submissions](./submissions.md) - controlled submission of an approved revision, manual fallback, receipts and audit
+- [Application Tracking](./application-tracking.md) - candidate-controlled timeline, interviews, offers, rejections and withdrawal
 - [Operations Runbook](./ops-runbook.md) — deployment, backup/restore, monitoring, troubleshooting
 - [Traceability Matrix](./traceability.md) — requirement → test mapping
 - [Category-Aware Collection](./plans/category-aware-collection.md) — implemented FAST/DEEP collection design

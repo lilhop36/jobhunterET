@@ -13,6 +13,7 @@ import {
 } from '../../../components/job-detail';
 import { JobActions } from '../../../components/job-actions';
 import { ApplicationPackageCard } from '../../../components/application-package';
+import { TrackingPanel } from '../../../components/tracking-panel';
 
 export default function JobDetailPage() {
   const params = useParams<{ id: string }>();
@@ -51,6 +52,9 @@ export default function JobDetailPage() {
 
           {/* ── Phase 7: tailored application package ─────────────── */}
           <ApplicationPackageCard jobId={data.id} />
+
+          {/* ── Phase 10: candidate-controlled tracking ───────────── */}
+          <TrackingPanel jobId={data.id} />
 
           {/* ── Salary benchmark ──────────────────────────────────── */}
           <SalaryBenchmarkCard
