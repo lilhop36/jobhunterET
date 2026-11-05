@@ -126,6 +126,7 @@ All routes require authentication and are scoped to the caller.
 | `GET /api/tracking` | Dashboard analytics, upcoming interviews, due follow-ups |
 | `GET /api/tracking/unconfirmed` | Imported proposals awaiting review (empty in Phase 10) |
 | `GET /api/tracking/:jobId` | Full timeline, interviews, follow-ups, evidence for one vacancy |
+| `GET /api/tracking/follow-ups` | Paginated follow-ups across all applications (MCP Phase 11.4) |
 | `POST /api/tracking/:jobId/events` | Record an employer response, assessment, offer, rejection or note |
 | `POST /api/tracking/events/:id/confirm` | Confirm an imported proposal |
 | `POST /api/tracking/:jobId/interviews` | Add an interview |
@@ -138,6 +139,30 @@ All routes require authentication and are scoped to the caller.
 | `DELETE /api/tracking/evidence/:id` | Remove evidence |
 | `POST /api/tracking/:jobId/withdrawal/prepare` | Show the official channel and a draft message; writes nothing |
 | `POST /api/tracking/:jobId/withdrawal/confirm` | Record a withdrawal the candidate sent (`sent: true`) |
+
+### Follow-up listing (Phase 11.4)
+
+`GET /api/tracking/follow-ups` lists follow-ups across every application for the
+caller. It is read-only, scoped by the JWT `userId`, and exists so the MCP tool
+`list_pending_followups` can page reminders without loading every tracking view.
+
+| Query | Rules |
+|-------|-------|
+| `status` | `OPEN` (default) / `DONE` / `CANCELLED`; anything else is `400` |
+| `limit` | integer 1-100, default 50; clamped by the pagination helper |
+| `cursor` | opaque keyset cursor; an invalid value is `400` |
+
+Response `200`: `{ items, nextCursor, hasMore }`, where each item is the
+follow-up view plus `job: { id, title, company }`.
+
+- Ordering is stable: `dueAt ASC, id ASC` — overdue, due-today and future items
+  are all included.
+- The cursor encodes the last row's `(dueAt, id)`; `limit + 1` rows are fetched
+  to detect the next page, so pages never overlap or skip rows.
+- The controller declares this route **before** `@Get(':jobId')` so the static
+  path is matched before the per-vacancy parameter route.
+- It does not change `GET /api/tracking`, and it never accepts a `userId`
+  parameter; ownership always comes from the token.
 
 ## UI
 

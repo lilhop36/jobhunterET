@@ -57,6 +57,8 @@ export function isJobPilotError(value: unknown): value is JobPilotError {
 }
 
 export interface ToolErrorResult {
+  // Matches the SDK's result base type, which carries a string index signature.
+  [key: string]: unknown;
   content: Array<{ type: 'text'; text: string }>;
   isError: true;
 }

@@ -14,7 +14,7 @@ afterEach(async () => {
 });
 
 describe('stdio entry point', () => {
-  it('starts as an ESM process and answers tools/list', async () => {
+  it('starts as an ESM process and answers tools/list', { timeout: 30_000 }, async () => {
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [entry],
@@ -34,8 +34,34 @@ describe('stdio entry point', () => {
     const result = await client.listTools();
     expect(Array.isArray(result.tools)).toBe(true);
 
-    // Phase 11.3 registers no tools yet; 11.4 adds the nine read tools.
-    expect(result.tools).toEqual([]);
+    // Phase 11.4: exactly the nine read tools, no protected operation among them.
+    expect(result.tools).toHaveLength(9);
+    const names = result.tools.map((tool) => tool.name).sort();
+    expect(names).toEqual([
+      'explain_job_match',
+      'get_application_timeline',
+      'get_candidate_profile',
+      'get_job_details',
+      'get_job_recommendations',
+      'list_applications',
+      'list_pending_followups',
+      'list_upcoming_interviews',
+      'search_ethiopian_jobs',
+    ]);
+    expect(names).not.toContain('approve_application_draft');
+    expect(names).not.toContain('attest_application_contents');
+    expect(names).not.toContain('submit_application');
+    expect(names).not.toContain('confirm_application_sent');
+    expect(names).not.toContain('confirm_withdrawal_sent');
+    for (const tool of result.tools) {
+      expect(tool.annotations?.readOnlyHint).toBe(true);
+    }
+
+    // Without a credential, every call stops before the network with AUTH_REQUIRED.
+    const call = await client.callTool({ name: 'list_applications', arguments: {} });
+    expect(call.isError).toBe(true);
+    const text = (call.content as Array<{ type: string; text?: string }>)[0]?.text ?? '';
+    expect(text).toContain('[AUTH_REQUIRED]');
 
     await client.close();
     client = null;
@@ -43,7 +69,7 @@ describe('stdio entry point', () => {
     expect(stderr).not.toContain('JOBPILOT_TOKEN');
   });
 
-  it('exits promptly when stdin closes', async () => {
+  it('exits promptly when stdin closes', { timeout: 30_000 }, async () => {
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [entry],

@@ -394,6 +394,14 @@ interface JobSummary {
   match: { score: number; summary: string | null } | null;
 }
 
+interface RequirementVerdict {
+  name: string;
+  kind: string;
+  importance: string;
+  status: string;
+  evidence: string;
+}
+
 interface MatchExplanation {
   score: number;
   matchedSkills: string[];
@@ -401,11 +409,11 @@ interface MatchExplanation {
   missingSkills: string[];
   reasons: string[];
   summary: string | null;
-  requiredRequirements: unknown[];
-  preferredRequirements: unknown[];
-  missingRequirements: unknown[];
-  unknownRequirements: unknown[];
-  evidence: unknown[];
+  requiredRequirements: RequirementVerdict[];
+  preferredRequirements: RequirementVerdict[];
+  missingRequirements: string[];
+  unknownRequirements: string[];
+  evidence: string[];
   vacancyRisk: string;
   matcherVersion: string | null;
   parts: {
@@ -433,7 +441,7 @@ z.object({
 })
 ```
 
-Output: `{ items: JobSummary[], nextCursor: string | null, total: number }`.
+Output: `{ items: JobSummary[], nextCursor: string | null, total: number, note: string }`.
 
 Mapping: `GET /api/jobs?q&tier&type&workplace&source&tag&sort&limit&cursor&showDead=false`.
 Only `ELIGIBLE` + `ACTIVE` jobs are returned by the backend. No identity
@@ -449,6 +457,8 @@ Output: `JobSummary` plus:
 {
   description: string | null;          // capped at 8,000 chars
   descriptionTruncated: boolean;
+  descriptionOriginalLength: number;
+  descriptionLimit: number;            // 8,000
   listings: { sourceId: string; sourceName: string | null; url: string; firstSeenAt: Iso; lastSeenAt: Iso }[];
   status: string;
   parseConfidence: number;
@@ -477,7 +487,7 @@ z.object({
 })
 ```
 
-Output: `{ items: Recommendation[], nextCursor, total }` where each item is
+Output: `{ items: Recommendation[], nextCursor, total, note }` where each item is
 `{ jobId, score, matchedSkills, missingSkills, summary, evidence, vacancyRisk,
 job: JobSummary }`.
 
@@ -518,6 +528,9 @@ Default output (`include: []`):
     fullName: string | null;
     title: string | null;
     summary: string | null;       // capped at 2,000 chars
+    summaryTruncated: boolean;
+    summaryOriginalLength: number;
+    summaryLimit: number;         // 2,000
     years: number;
     completion: number;           // 0-100
   }
@@ -531,11 +544,15 @@ With sections:
 | `contact` | `email`, `phone`, `city`, `country`, `linkedinUrl`, `githubUrl`, `portfolioUrl` |
 | `skills` | `skills: string[]` |
 | `education` | `education[]` (max 20) |
-| `experience` | `experiences[]` (max 20; descriptions capped at 2,000 chars) |
-| `projects` | `projects[]` (max 20; descriptions capped at 2,000 chars) |
+| `experience` | `experiences[]` (max 20; descriptions capped at 2,000 chars with `descriptionTruncated` / `descriptionOriginalLength` / `descriptionLimit`) |
+| `projects` | `projects[]` (max 20; same description truncation metadata) |
 | `certifications` | `certifications[]` (max 20) |
-| `languages` | `languages[]` |
-| `preferences` | `remote`, `minSalary`, `employmentTypes`, `excludeOnsite`, `excludeEntryLevel`, `targetRoles`, `locationTiers` |
+| `languages` | `languages[]` (max 20) |
+| `preferences` | `remote`, `minSalary`, `employmentTypes`, `excludeOnsite`, `excludeEntryLevel`, `targetRoles` (max 20, with `targetRolesTotal` / `targetRolesTruncated`), `locationTiers` (max 20, with `locationTiersTotal` / `locationTiersTruncated`) |
+
+Every requested section also gets an entry in a `sections` record with
+`{ total, returned, truncated }`, so a capped list is always reported
+explicitly and never truncated silently.
 
 Never returned: document metadata, file paths, CV bytes, password or token.
 
@@ -552,11 +569,14 @@ Output:
 {
   applications: {
     jobId: string; title: string; company: string; location: string;
-    stage: string; stageSince: Iso | null; followUp: unknown | null;
+    stage: string; stageSince: Iso | null; followUp: Iso | null;
     version: number | null; allowedTransitions: string[];
   }[];
   savedCount: number;
   discoveredCount: number;
+  total: number;                   // saved + discovered
+  truncated: boolean;              // true when capped at 100 rows
+  limit: number;                   // 100
 }
 ```
 
@@ -586,12 +606,14 @@ Output:
   timeline: EventView[];
   timelineTotal: number;
   timelineTruncated: boolean;
-  stageHistory: { id: string; fromStage: string | null; toStage: string; transitionedAt: Iso }[];
+  stageHistory: { id: string; fromStage: string | null; toStage: string; transitionedAt: Iso; source: string; confidence: string }[];
   interviews: InterviewView[];
   followUps: FollowUpView[];
   evidence: EvidenceView[];
   submission: SubmissionEntry | null;
   unconfirmed: EventView[];
+  collections: Record<string, { total: number; returned: number; truncated: boolean }>;
+  note: string;                    // candidate-reported, not employer-verified
 }
 ```
 
@@ -604,7 +626,7 @@ Mapping: `GET /api/tracking/:jobId`.
 
 Input: `z.object({})`.
 
-Output: `{ interviews: InterviewView[]; limit: 10; mayBeTruncated: boolean }`.
+Output: `{ interviews: InterviewView[]; limit: 10; mayBeTruncated: boolean; note: string }`.
 
 Mapping: `GET /api/tracking` → `upcomingInterviews`. The backend returns at most
 10 confirmed, future, non-cancelled interviews, ordered by `scheduledAt`
@@ -624,7 +646,7 @@ z.object({
 })
 ```
 
-Output: `{ items: FollowUpWithJob[], nextCursor, total }` where an item is the
+Output: `{ items: FollowUpWithJob[], nextCursor, hasMore, note }` where an item is the
 tracking follow-up view plus `{ job: { id, title, company } }`.
 
 Mapping: the new `GET /api/tracking/follow-ups?status=OPEN&limit&cursor`
@@ -852,7 +874,12 @@ interface EventView {
   id: string;
   kind: string;
   title: string;
-  detail: Record<string, unknown>;
+  // Allowlisted detail fields only; long bodies carry truncation metadata.
+  detail: {
+    direction?: string; channel?: string; subject?: string; from?: string;
+    body?: string; bodyTruncated?: boolean; bodyOriginalLength?: number;
+    bodyLimit?: number; reference?: string | null; mode?: string;
+  };
   stage: string | null;
   source: 'CANDIDATE' | 'SYSTEM' | 'INTEGRATION';
   confidence: 'CONFIRMED' | 'UNCONFIRMED';
@@ -868,13 +895,15 @@ interface InterviewView {
   scheduledAt: Iso | null; durationMins: number | null; timezone: string | null;
   location: string | null; meetingUrl: string | null; interviewer: string | null;
   status: string; outcome: string | null; notes: string | null;
+  notesTruncated: boolean; notesOriginalLength: number; notesLimit: number;
   source: string; confidence: string; confirmedAt: Iso | null;
   createdAt: Iso; updatedAt: Iso;
 }
 
 interface FollowUpView {
   id: string; jobId: string; kind: string; title: string | null;
-  note: string | null; dueAt: Iso; status: string;
+  note: string | null; noteTruncated: boolean; noteOriginalLength: number;
+  noteLimit: number; dueAt: Iso; status: string;
   completedAt: Iso | null; source: string; createdAt: Iso;
 }
 
@@ -885,6 +914,7 @@ interface FollowUpWithJob extends FollowUpView {
 interface EvidenceView {
   id: string; jobId: string; kind: string; label: string | null;
   fileId: string | null; externalUrl: string | null; note: string | null;
+  noteTruncated: boolean; noteOriginalLength: number; noteLimit: number;
   source: string; confidence: string; createdAt: Iso;
 }
 
@@ -924,7 +954,7 @@ Authorization: Bearer <JWT>
 | Query | Rules |
 |-------|-------|
 | `status` | `OPEN` (default) / `DONE` / `CANCELLED` |
-| `limit` | integer 1-100, default 20; clamped by the existing pagination helper |
+| `limit` | integer 1-100, default 50; clamped by the existing pagination helper |
 | `cursor` | opaque keyset cursor |
 
 Response `200`:
@@ -933,7 +963,7 @@ Response `200`:
 {
   items: FollowUpWithJob[];   // dueAt ASC, id ASC
   nextCursor: string | null;
-  total: number;
+  hasMore: boolean;           // true when another page exists
 }
 ```
 

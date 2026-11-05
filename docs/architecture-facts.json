@@ -86,8 +86,8 @@
       "tracking"
     ],
     "moduleFileCount": 24,
-    "specFileCount": 45,
-    "testDeclarations": 537,
+    "specFileCount": 46,
+    "testDeclarations": 549,
     "tests": [
       {
         "file": "account.service.spec.ts",
@@ -256,6 +256,10 @@
       {
         "file": "telegram.service.spec.ts",
         "declarations": 16
+      },
+      {
+        "file": "tracking.follow-ups.spec.ts",
+        "declarations": 12
       },
       {
         "file": "tracking.service.spec.ts",

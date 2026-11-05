@@ -110,7 +110,7 @@ JobHunter is a **full-stack, multi-user job search agent** built for the Ethiopi
 | Stack | Next.js 15.5, React 19.2, NestJS 10.4, Prisma 5.20, TypeScript 5.5 |
 | Database | SQLite (authoritative, single-node) |
 | Job sources | 12 web sources + 3 Telegram channels (13 adapter classes) |
-| Backend | 22 feature modules, 45 spec files / 537 test declarations |
+| Backend | 22 feature modules, 46 spec files / 549 test declarations |
 | Frontend | 19 page routes |
 | CI | 6 jobs |
 
@@ -258,7 +258,7 @@ jobhunterET/
 - **Production DevOps** — GitHub Actions CI (6 gates, including a browser runtime-verification gate), Vercel deployment, SQLite-first with an optional PostgreSQL schema
 - **Telegram Bot integration** — inline keyboards, rate limiting, deep-link account linking
 - **Security best practices** — JWT with token revocation, bcrypt, Helmet, RBAC, rate limiting
-- **537 test declarations across 45 spec files** — unit tests, integration tests, and e2e coverage
+- **549 test declarations across 46 spec files** — unit tests, integration tests, and e2e coverage
 
 ---
 

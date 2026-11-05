@@ -24,8 +24,14 @@ import {
   RecordEventDto,
   UpdateInterviewDto,
 } from './dto/tracking.dto';
+import { decodeCursor, encodeCursor, keysetAfter, pageFrom, parseLimit } from '../../common/utils/keyset';
 
 const DAY_MS = 86_400_000;
+const FOLLOW_UP_STATUSES = ['OPEN', 'DONE', 'CANCELLED'] as const;
+const FOLLOW_UP_DEFAULT_LIMIT = 50;
+const FOLLOW_UP_MAX_LIMIT = 100;
+
+type FollowUpStatus = (typeof FOLLOW_UP_STATUSES)[number];
 
 /**
  * Candidate-controlled application tracking (Phase 10).
@@ -127,6 +133,62 @@ export class TrackingService {
       evidence: evidence.map((row) => this.evidenceView(row)),
       submission: this.submissionEntry(submission),
       unconfirmed: timeline.filter((e) => e.confidence === 'UNCONFIRMED'),
+    };
+  }
+
+  /**
+   * Paginated follow-ups across every application (MCP Phase 11.4).
+   *
+   * Order is `dueAt ASC, id ASC`; the cursor is the last row's `(dueAt, id)`.
+   * `limit + 1` rows are fetched to detect a next page without an offset scan.
+   * Ownership is never taken from the request: `userId` comes from the JWT.
+   */
+  async listFollowUps(
+    userId: string,
+    query: { status?: string; limit?: string; cursor?: string } = {},
+  ) {
+    const status = (query.status ?? 'OPEN').toUpperCase();
+    if (!FOLLOW_UP_STATUSES.includes(status as FollowUpStatus)) {
+      throw new BadRequestException(
+        `status must be one of ${FOLLOW_UP_STATUSES.join(', ')}`,
+      );
+    }
+
+    const limit = parseLimit(query.limit, FOLLOW_UP_DEFAULT_LIMIT, FOLLOW_UP_MAX_LIMIT);
+
+    const where: Record<string, unknown> = { userId, status };
+    if (query.cursor) {
+      const cursor = decodeCursor(query.cursor);
+      const dueAt = cursor?.['dueAt'];
+      const id = cursor?.['id'];
+      if (!cursor || !dueAt || !id || Number.isNaN(Date.parse(dueAt))) {
+        throw new BadRequestException('Invalid cursor');
+      }
+      where['AND'] = [keysetAfter('dueAt', dueAt, id, 'asc')];
+    }
+
+    const rows = await this.prisma.applicationFollowUp.findMany({
+      where,
+      orderBy: [{ dueAt: 'asc' }, { id: 'asc' }],
+      take: limit + 1,
+      include: { job: { select: { id: true, title: true, company: true } } },
+    });
+
+    const { items, nextCursor } = pageFrom(rows, limit, (last: any) =>
+      encodeCursor({ dueAt: last.dueAt.toISOString(), id: last.id }),
+    );
+
+    return {
+      items: items.map((row: any) => ({
+        ...this.followUpView(row),
+        job: {
+          id: row.job.id,
+          title: row.job.title,
+          company: row.job.company,
+        },
+      })),
+      nextCursor,
+      hasMore: nextCursor !== null,
     };
   }
 

@@ -13,6 +13,7 @@ import type { ApiClient } from './api-client.js';
 import type { Config } from './config.js';
 import type { Logger } from './logger.js';
 import type { RateLimiter } from './rate-limit.js';
+import { registerReadTools } from './tools/index.js';
 
 export const SERVER_NAME = 'jobpilot';
 export const SERVER_VERSION = '0.1.0';
@@ -42,7 +43,8 @@ export function createServer(deps: ServerDependencies): McpServer {
     },
   );
 
-  // Phase 11.4: registerReadTools(server, deps).
+  // Phase 11.4: the nine read-only tools are always registered, in every mode.
+  registerReadTools(server, deps);
   // Phase 11.5: registerControlledTools(server, deps) only when !config.readOnly.
 
   return server;

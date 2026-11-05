@@ -29,8 +29,8 @@
 | Telegram channels | 3 |
 | Collection endpoints | 15 |
 | Adapter classes | 13 |
-| Test spec files | 45 |
-| Test declarations | 537 |
+| Test spec files | 46 |
+| Test declarations | 549 |
 | CI jobs | 6 |
 
 ## Prisma models
@@ -204,7 +204,8 @@ Match cycle default: `10m` (override with `MATCH_CYCLE_INTERVAL`).
 | `submissions.service.spec.ts` | 22 |
 | `telegram-channel.spec.ts` | 11 |
 | `telegram.service.spec.ts` | 16 |
+| `tracking.follow-ups.spec.ts` | 12 |
 | `tracking.service.spec.ts` | 19 |
 | `tracking.types.spec.ts` | 12 |
 | `url-safety.spec.ts` | 11 |
-| **Total** | **537** |
+| **Total** | **549** |

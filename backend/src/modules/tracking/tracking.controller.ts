@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -42,6 +43,23 @@ export class TrackingController {
   @Get('unconfirmed')
   unconfirmed(@CurrentUser() user: AuthUser) {
     return this.tracking.listUnconfirmed(user.id);
+  }
+
+  /**
+   * Paginated follow-ups across every application (MCP Phase 11.4).
+   *
+   * Declared before `@Get(':jobId')` so the static segment is never captured by
+   * the dynamic one. Unlike the overview's 24-hour window, this returns every
+   * matching follow-up, including overdue and future-due items.
+   */
+  @Get('follow-ups')
+  listFollowUps(
+    @CurrentUser() user: AuthUser,
+    @Query('status') status?: string,
+    @Query('limit') limit?: string,
+    @Query('cursor') cursor?: string,
+  ) {
+    return this.tracking.listFollowUps(user.id, { status, limit, cursor });
   }
 
   /** The full tracking view for one vacancy. */

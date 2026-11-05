@@ -50,7 +50,7 @@ that its code paths are exhaustively asserted.
 | Non-Functional Requirements | 9 | 5 | 0 | 56% |
 | **Total** | **85** | **77** | **4** | **95%** |
 
-Derived from 85 requirement headings in `JobHunter_SRS_v2.3.md` and 702 test titles across 51 spec files (backend + frontend e2e).
+Derived from 85 requirement headings in `JobHunter_SRS_v2.3.md` and 714 test titles across 52 spec files (backend + frontend e2e).
 **43** are cited by a `describe`/`it` title that names the ID; the remaining **34** are credited through the audited mapping in `scripts/generate-traceability.js`, whose clauses are re-resolved against real test titles on every run — a clause that matches nothing fails the check.
 Coverage = 77 tested ÷ 81 in-scope = 95%. Deferred items are excluded from the denominator and each carries a quoted SRS line; if that line changes the generator fails.
 Of those, **2** counted toward coverage are marked **Tested (partial)**: their tests are real but one SRS clause is unimplemented — each shortfall is named in the matrix and in the gaps list.
@@ -324,10 +324,11 @@ places it outside the MVP.
 | submissions.service.spec.ts | 22 |
 | telegram-channel.spec.ts | 11 |
 | telegram.service.spec.ts | 16 |
+| tracking.follow-ups.spec.ts | 12 |
 | tracking.service.spec.ts | 19 |
 | tracking.types.spec.ts | 12 |
 | url-safety.spec.ts | 11 |
-| **Total** | **537** |
+| **Total** | **549** |
 
 <!-- END GENERATED TEST INDEX -->
 
