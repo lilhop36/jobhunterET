@@ -29,6 +29,11 @@ export const LIMITS = {
   evidence: 25,
   unconfirmed: 25,
   applications: 100,
+  draftField: 40_000,
+  draftScreeningAnswers: 50,
+  draftRequirementMapping: 100,
+  draftArtifacts: 25,
+  draftDocuments: 25,
 } as const;
 
 export function requiredIso(value: unknown, field: string): string {

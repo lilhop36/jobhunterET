@@ -87,4 +87,49 @@ describe('stdio entry point', () => {
     client = null;
     expect(transport.pid).toBeNull();
   });
+
+  it('registers the controlled tools only in writable mode', { timeout: 30_000 }, async () => {
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [entry],
+      cwd: process.cwd(),
+      env: {
+        ...getDefaultEnvironment(),
+        JOBPILOT_MCP_LOG_LEVEL: 'error',
+        JOBPILOT_MCP_READ_ONLY: '0',
+      },
+      stderr: 'pipe',
+    });
+
+    client = new Client({ name: 'jobpilot-mcp-test', version: '1.0.0' });
+    await client.connect(transport);
+
+    const result = await client.listTools();
+    expect(result.tools).toHaveLength(16);
+    const names = result.tools.map((tool) => tool.name);
+    for (const name of [
+      'generate_application_package',
+      'create_application_draft',
+      'get_application_draft',
+      'add_application_note',
+      'schedule_followup',
+      'record_employer_response',
+      'record_interview',
+    ]) {
+      expect(names).toContain(name);
+    }
+    // The protected operations stay human-only in every mode.
+    for (const name of [
+      'approve_application_draft',
+      'attest_application_contents',
+      'submit_application',
+      'confirm_application_sent',
+      'confirm_withdrawal_sent',
+    ]) {
+      expect(names).not.toContain(name);
+    }
+
+    await client.close();
+    client = null;
+  });
 });

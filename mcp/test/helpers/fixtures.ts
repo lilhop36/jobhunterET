@@ -328,3 +328,74 @@ export function followUpPageFixture(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+export function packageFixture(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'pkg-1',
+    jobId: 'job-1',
+    version: 1,
+    createdAt: ISO,
+    generatorVersion: 'gen-v1',
+    cv: 'Curriculum vitae. ',
+    coverLetter: 'Cover letter. ',
+    screeningAnswers: [{ question: 'Q1', answer: 'A1', basis: 'Profile fact' }],
+    requirementMapping: [
+      { name: 'node', kind: 'SKILL', importance: 'REQUIRED', status: 'MET', evidence: 'Verified in profile' },
+    ],
+    warnings: [],
+    // planted secrets that must be dropped
+    passwordHash: 'hunter2',
+    userId: 'user-1',
+    filePath: '/srv/secret/pkg.json',
+    ...overrides,
+  };
+}
+
+export function draftViewFixture(overrides: Record<string, unknown> = {}) {
+  const prose = {
+    cv: 'Curriculum vitae. ',
+    coverLetter: 'Cover letter. ',
+    screeningAnswers: [{ question: 'Q1', answer: 'A1', basis: 'Profile fact' }],
+    requirementMapping: [],
+    generatorVersion: 'gen-v1',
+  };
+  return {
+    id: 'draft-1',
+    status: 'READY_FOR_APPROVAL',
+    createdAt: ISO,
+    updatedAt: ISO,
+    revision: 1,
+    contentHash: 'hash-1',
+    content: prose,
+    generated: prose,
+    edited: false,
+    job: {
+      id: 'job-1',
+      title: 'Backend Engineer',
+      company: 'ACME',
+      location: 'Addis Ababa',
+      deadline: ISO,
+      status: 'ACTIVE',
+      eligibility: 'ELIGIBLE',
+    },
+    package: { id: 'pkg-1', version: 1, generatorVersion: 'gen-v1', createdAt: ISO },
+    latestPackageVersion: 1,
+    requirementMapping: [
+      { name: 'node', kind: 'SKILL', importance: 'REQUIRED', status: 'MET', evidence: 'Verified in profile' },
+    ],
+    artifacts: [
+      { id: 'art-1', fileId: 'file-1', kind: 'CV', label: null, originalName: 'cv.pdf', sizeBytes: 1234 },
+    ],
+    availableDocuments: [
+      { id: 'doc-1', kind: 'CV', label: null, originalName: 'cv.pdf', uploadedAt: ISO, filePath: '/srv/uploads/cv.pdf' },
+    ],
+    attestation: { hash: null, at: null, current: false },
+    validation: { valid: true, errors: [], warnings: [], editedFields: [] },
+    approval: { approved: false, invalidated: false, latestAt: null, latestHash: null, latestNote: null },
+    // planted secrets that must be dropped
+    passwordHash: 'hunter2',
+    userId: 'user-1',
+    filePath: '/srv/secret/draft.json',
+    ...overrides,
+  };
+}

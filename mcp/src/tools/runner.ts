@@ -41,12 +41,39 @@ export async function runRead<Output>(
   schema: z.ZodType<Output>,
   work: () => Promise<unknown>,
 ): Promise<ToolTextResult> {
+  return runTool(deps, toolName, 'read', schema, work);
+}
+
+/**
+ * Runs one controlled (writable-mode) tool call.
+ *
+ * Same contract as `runRead`: no retry, no silent partial success. The API
+ * client itself enforces the no-retry rule for mutations and surfaces
+ * `OUTCOME_UNKNOWN` when a mutation's outcome cannot be determined.
+ */
+export async function runMutation<Output>(
+  deps: ServerDependencies,
+  toolName: string,
+  schema: z.ZodType<Output>,
+  work: () => Promise<unknown>,
+): Promise<ToolTextResult> {
+  return runTool(deps, toolName, 'mutate', schema, work);
+}
+
+async function runTool<Output>(
+  deps: ServerDependencies,
+  toolName: string,
+  kind: 'read' | 'mutate',
+  schema: z.ZodType<Output>,
+  work: () => Promise<unknown>,
+): Promise<ToolTextResult> {
   const startedAt = Date.now();
   try {
     const raw = await work();
     const parsed = schema.parse(stripSensitive(raw));
     deps.log.debug('tool_call_ok', {
       tool: toolName,
+      kind,
       durationMs: Date.now() - startedAt,
     });
     return {
@@ -67,6 +94,7 @@ export async function runRead<Output>(
 
     deps.log.warn('tool_call_failed', {
       tool: toolName,
+      kind,
       code: mapped instanceof JobPilotError ? mapped.code : 'INTERNAL',
       durationMs: Date.now() - startedAt,
     });

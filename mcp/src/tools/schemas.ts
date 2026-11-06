@@ -489,3 +489,191 @@ export const explainMatchSchema = z.object({
   match: matchExplanationSchema.nullable(),
   note: z.string(),
 });
+
+// ---------------------------------------------------------------- controlled (Phase 11.5)
+
+/**
+ * Writable-mode tools. Inputs use `strictObject` so an injected `userId` or any
+ * other extra key is rejected before a handler runs: identity is fixed by the
+ * local credential, never an argument.
+ *
+ * Every mutation echoes the vacancy it claims to target (`jobId`, `jobTitle`,
+ * `company`). The echo is a consistency aid, not authorization — handlers
+ * compare it against the canonical vacancy and refuse on any mismatch.
+ */
+
+const controlledJobId = z.string().trim().min(1).max(64);
+const controlledJobTitle = z.string().trim().min(1).max(200);
+/** `null`/omitted is accepted only when the canonical vacancy has no company. */
+const controlledCompany = z.string().trim().max(200).nullish();
+
+export const generateApplicationPackageSchema = z.strictObject({
+  jobId: controlledJobId,
+  jobTitle: controlledJobTitle,
+  company: controlledCompany,
+});
+
+export const createApplicationDraftSchema = z.strictObject({
+  jobId: controlledJobId,
+  jobTitle: controlledJobTitle,
+  company: controlledCompany,
+  packageVersion: z.number().int().min(1).optional(),
+});
+
+export const getApplicationDraftSchema = z.strictObject({
+  draftId: controlledJobId,
+  /** Draft prose is sensitive: metadata only unless explicitly requested. */
+  includeContent: z.boolean().default(false),
+  includeAvailableDocuments: z.boolean().default(false),
+});
+
+export const addApplicationNoteSchema = z.strictObject({
+  jobId: controlledJobId,
+  jobTitle: controlledJobTitle,
+  company: controlledCompany,
+  body: z.string().trim().min(1).max(4000),
+  title: z.string().trim().max(200).optional(),
+  occurredAt: z.iso.datetime().optional(),
+});
+
+export const scheduleFollowUpSchema = z.strictObject({
+  jobId: controlledJobId,
+  jobTitle: controlledJobTitle,
+  company: controlledCompany,
+  dueAt: z.iso.datetime(),
+  kind: z.enum(['FOLLOW_UP', 'THANK_YOU', 'DEADLINE', 'NUDGE', 'OTHER']).default('FOLLOW_UP'),
+  title: z.string().trim().max(200).optional(),
+  note: z.string().trim().max(2000).optional(),
+});
+
+/** INTERVIEW_INVITE is deliberately absent: `record_interview` owns it. */
+export const recordEmployerResponseSchema = z.strictObject({
+  jobId: controlledJobId,
+  jobTitle: controlledJobTitle,
+  company: controlledCompany,
+  kind: z.enum(['EMPLOYER_RESPONSE', 'ASSESSMENT', 'OFFER', 'REJECTION']),
+  direction: z.enum(['INBOUND', 'OUTBOUND']).optional(),
+  channel: z.enum(['EMAIL', 'WEB', 'PHONE', 'IN_PERSON', 'TELEGRAM', 'OTHER']).optional(),
+  title: z.string().trim().max(200).optional(),
+  subject: z.string().trim().max(200).optional(),
+  body: z.string().trim().max(4000).optional(),
+  from: z.string().trim().max(200).optional(),
+  occurredAt: z.iso.datetime().optional(),
+  advanceStage: z.boolean().default(true),
+});
+
+export const recordInterviewSchema = z.strictObject({
+  jobId: controlledJobId,
+  jobTitle: controlledJobTitle,
+  company: controlledCompany,
+  kind: z.enum(['PHONE', 'VIDEO', 'ONSITE', 'TECHNICAL', 'HR', 'PANEL', 'OTHER']),
+  round: z.number().int().min(1).optional(),
+  scheduledAt: z.iso.datetime().optional(),
+  durationMins: z.number().int().min(1).optional(),
+  timezone: z.string().trim().max(100).optional(),
+  location: z.string().trim().max(300).optional(),
+  meetingUrl: z.string().trim().max(500).optional(),
+  interviewer: z.string().trim().max(200).optional(),
+  status: z.enum(['PROPOSED', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'RESCHEDULED', 'NO_SHOW']).optional(),
+  notes: z.string().trim().max(2000).optional(),
+  advanceStage: z.boolean().default(true),
+});
+
+// -------- controlled outputs --------
+
+/** Package generation returns identifiers only — never the generated prose. */
+export const packageGeneratedSchema = z.object({
+  jobId: z.string(),
+  packageId: z.string(),
+  version: z.number(),
+  generatorVersion: z.string(),
+  createdAt: iso,
+});
+
+const draftArtifactSchema = z.object({
+  id: z.string(),
+  fileId: z.string().nullable(),
+  kind: z.string(),
+  label: z.string().nullable(),
+  originalName: z.string().nullable(),
+  sizeBytes: z.number().nullable(),
+});
+
+const availableDocumentSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  label: z.string().nullable(),
+  originalName: z.string().nullable(),
+  uploadedAt: iso,
+});
+
+/**
+ * Draft metadata: everything about the draft's state and nothing about its
+ * prose. `content`/`generated` join only when `includeContent` was requested.
+ */
+export const draftMetadataSchema = z.object({
+  id: z.string(),
+  status: z.string(),
+  revision: z.number(),
+  createdAt: iso,
+  updatedAt: iso,
+  contentHash: z.string(),
+  edited: z.boolean(),
+  job: z.object({
+    id: z.string(),
+    title: z.string(),
+    company: z.string(),
+    location: z.string().nullable(),
+    deadline: nullableIso,
+    status: z.string(),
+    eligibility: z.string(),
+  }),
+  package: z.object({
+    id: z.string(),
+    version: z.number(),
+    generatorVersion: z.string(),
+    createdAt: iso,
+  }),
+  latestPackageVersion: z.number(),
+  requirementMapping: z.array(requirementVerdictSchema),
+  artifacts: z.array(draftArtifactSchema),
+  attestation: z.object({
+    hash: z.string().nullable(),
+    at: nullableIso,
+    current: z.boolean(),
+  }),
+  validation: z.object({
+    valid: z.boolean(),
+    errors: z.array(z.string()),
+    warnings: z.array(z.string()),
+    editedFields: z.array(z.string()),
+  }),
+  approval: z.object({
+    approved: z.boolean(),
+    invalidated: z.boolean(),
+    latestAt: nullableIso,
+    latestHash: z.string().nullable(),
+    latestNote: z.string().nullable(),
+  }),
+});
+
+const screeningAnswerSchema = z.object({
+  question: z.string(),
+  answer: z.string(),
+  basis: z.string(),
+});
+
+const draftProseSchema = z.object({
+  cv: z.string().nullable(),
+  coverLetter: z.string().nullable(),
+  screeningAnswers: z.array(screeningAnswerSchema),
+});
+
+export const getApplicationDraftOutputSchema = draftMetadataSchema.extend({
+  availableDocuments: z.array(availableDocumentSchema).optional(),
+  content: draftProseSchema.optional(),
+  generated: draftProseSchema.optional(),
+  contentTruncated: z.boolean().optional(),
+  contentOriginalLength: z.number().optional(),
+  contentLimit: z.number().optional(),
+});
