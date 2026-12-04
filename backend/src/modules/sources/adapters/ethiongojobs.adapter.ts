@@ -17,6 +17,15 @@ interface WpPost {
 
 const API = 'https://ethiongojobs.com/wp-json/wp/v2/posts';
 
+/**
+ * Section labels that follow the organisation/location block in an
+ * EthioNGOJobs posting. `stripHtml` collapses the whole posting onto a single
+ * line, so a `[^\n]+` capture runs straight past its field into the next one.
+ * Cutting at the next label keeps company/location values clean.
+ */
+const SECTION_LABEL =
+  /\s+(?:Sector\/Category|Job\s*Category|Required\s+Number|Closing\s+Date|Application\s+Deadline|Application|Grade|Department|Track|Duty\s+station|Level|Reports?\s+to|Deadline|Location|Job\s+Description|Employment\s+Type|Salary|Ref(?:erence)?)\b/i;
+
 @Injectable()
 export class EthioNgoJobsAdapter implements JobSourceAdapter {
   readonly sourceId = 'ethiongojobs';
@@ -152,10 +161,14 @@ export class EthioNgoJobsAdapter implements JobSourceAdapter {
     const location = (this.pick(text, /location\s*:\s*([^\n]+)/i) ?? 'Ethiopia').split(
       /\s+(?:Deadline|Job Description|Project|Ref|Employment|Salary)\b/i,
     )[0];
-    const company =
+    const companyRaw =
       this.pick(text, /organization\s*:\s*([^\n]+)/i) ??
       this.pick(title, /@\s*([^\n]+)/i) ??
       'EthioNGOJobs';
+    // stripHtml collapses the whole posting onto one line, so the label regex
+    // runs past the organisation into the next field ("… Sector/Category: …").
+    // Cut at the next known section label, as the location extraction does.
+    const company = companyRaw.split(SECTION_LABEL)[0].trim() || 'EthioNGOJobs';
     const deadlineRaw = this.pick(text, /deadline\s*:\s*([^\n]+)/i);
     const deadline = deadlineRaw ? this.parseDeadline(deadlineRaw) : undefined;
 

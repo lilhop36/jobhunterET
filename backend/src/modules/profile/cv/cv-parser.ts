@@ -179,6 +179,8 @@ function parseName(headerLines: string[]): string | undefined {
 function parseSkills(lines: string[], warnings: string[]): string[] {
   if (!lines.length) return [];
   const tokens = lines
+    // "Frontend: React, Next.js" — drop the category label so the first skill survives.
+    .map((line) => line.replace(/^\s*[A-Za-z][A-Za-z &/]*:\s*/, ''))
     .join(',')
     .split(/[,;|•·\n]/)
     .map((t) => clean(t).replace(/^(and|&)\s+/i, ''))
@@ -297,7 +299,18 @@ function parseEducation(lines: string[], warnings: string[]): DraftEducation[] {
     // "BSc in Computer Science, Addis Ababa University"
     let degree = degreeLine;
     let institution = institutionLine;
-    if (degreeLine && degreeLine.includes(',')) {
+    if (degreeLine && /[—–]/.test(degreeLine)) {
+      // "B.Sc. in Software Engineering — Bule Hora University, Ethiopia Graduated June 26, 2026"
+      const [first, ...rest] = degreeLine.split(/\s*[—–]\s*/);
+      degree = first.trim();
+      if (!institution) {
+        institution = rest
+          .join(' — ')
+          .replace(/\s+\b(?:graduated|expected|class of)\b.*$/i, '')
+          .replace(/[,;\s]+$/, '')
+          .trim();
+      }
+    } else if (degreeLine && degreeLine.includes(',')) {
       const [first, ...rest] = degreeLine.split(',');
       degree = first.trim();
       if (!institution) institution = rest.join(',').trim();
@@ -330,6 +343,14 @@ function parseProjects(lines: string[]): DraftProject[] {
       continue;
     }
     if (isBullet(raw) && out.length) {
+      const last = out[out.length - 1];
+      last.description = last.description ? `${last.description} ${line}` : line;
+      continue;
+    }
+    // "TypeScript • NestJS • PostgreSQL" — the project's tech stack, not a project.
+    if (/\s[•·]\s/.test(raw)) continue;
+    // Wrapped sentence from the description above (project names start uppercase).
+    if (/^[a-z]/.test(line) && out.length) {
       const last = out[out.length - 1];
       last.description = last.description ? `${last.description} ${line}` : line;
       continue;

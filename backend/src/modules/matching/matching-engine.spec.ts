@@ -113,6 +113,15 @@ describe('roleSimilarity (FR-018 role compatibility)', () => {
     expect(roleSimilarity('Developer Productivity Engineer', 'Software Engineer')).toBe(0);
     expect(roleSimilarity('Full Stack Developer', 'Software Engineer')).toBe(0.75);
   });
+
+  it('normalises hyphens and finds a known role inside a specific target', () => {
+    // Real-world target typed as "Full-Stack Software Engineer".
+    expect(roleSimilarity('Software Engineer (2 Positions)', 'Full-Stack Software Engineer')).toBe(0.75);
+    expect(
+      roleSimilarity('Senior Full-stack Software Developer', 'Full-Stack Software Engineer'),
+    ).toBe(0.75);
+    expect(roleSimilarity('Senior Accountant', 'Senior-Accountant')).toBe(1);
+  });
 });
 
 describe('scoreJob — skill scoring (FR-019)', () => {
@@ -352,6 +361,34 @@ describe('scoreJob — relevance gate (audit Findings 1 & 8)', () => {
     expect(r.eligible).toBe(true);
     expect(r.score).toBeGreaterThanOrEqual(88);
     expect(r.score).toBeLessThanOrEqual(95);
+  });
+
+  it('accepts a plain Software Engineer vacancy for a naturally stated goal', () => {
+    const prof = makeProfile({
+      targetRoles: [{ role: 'Full-Stack Software Engineer', priority: 'MEDIUM' }],
+      skills: ['PHP', 'MySQL', 'Docker', 'Playwright', 'TypeScript'],
+    });
+    const job = makeJob({
+      title: 'Software Engineer (2 Positions)',
+      skills: ['PHP', 'MySQL', 'Docker', 'Playwright'],
+      experienceLevel: 'UNKNOWN',
+    });
+    const r = scoreJob(job, prof);
+    expect(r.eligible).toBe(true);
+    expect(r.reasons.join(' ')).not.toContain('null');
+  });
+
+  it('never prints a null goal when only the role profile matches', () => {
+    const prof = makeProfile({
+      targetRoles: [{ role: 'Full-Stack Software Engineer', priority: 'MEDIUM' }],
+      skills: ['SQL', 'Python', 'PostgreSQL', 'ETL'],
+    });
+    const job = makeJob({
+      title: 'Lead Data Engineer',
+      skills: ['SQL', 'Python', 'PostgreSQL', 'ETL'],
+    });
+    const r = scoreJob(job, prof);
+    expect(r.reasons.join(' ')).not.toContain('null');
   });
 });
 

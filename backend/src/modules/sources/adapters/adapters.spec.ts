@@ -478,7 +478,7 @@ describe('EthioNgoJobsAdapter', () => {
         title: { rendered: 'Program Officer @ Save the Children' },
         content: {
           rendered:
-            'Location: Addis Ababa\nOrganization: Save the Children\nDeadline: August 30, 2026\nJob Description: Manage programs.',
+            'Location: Addis Ababa\nOrganization: Save the Children\nSector/Category: NGO, Education\nDeadline: August 30, 2026\nJob Description: Manage programs.',
         },
       },
       {
@@ -499,15 +499,14 @@ describe('EthioNgoJobsAdapter', () => {
     const job1 = jobs[0];
     expect(job1.title).toBe('Program Officer @ Save the Children');
     // stripHtml collapses all whitespace (including \n) to spaces, so the
-    // [^\n]+ regex captures everything after the label — known limitation
-    expect(job1.company).toContain('Save the Children');
+    // organisation must be cut at the next known section label.
+    expect(job1.company).toBe('Save the Children');
     expect(job1.location).toContain('Addis Ababa');
     expect(job1.sourceJobId).toBe('501');
     expect(job1.country).toBe('Ethiopia');
 
     const job2 = jobs[1];
-    // Same whitespace issue as job1 — company captures past the label
-    expect(job2.company).toContain('UNICEF');
+    expect(job2.company).toBe('UNICEF');
     expect(job2.location).toContain('Mekelle, Tigray');
   });
 

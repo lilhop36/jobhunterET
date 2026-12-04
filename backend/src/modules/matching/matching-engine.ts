@@ -200,10 +200,14 @@ function containsPhrase(tokens: string[], phrase: string): boolean {
  */
 export function roleSimilarity(jobTitle: string, targetRole: string): number {
   const tokens = tokenize(jobTitle);
-  // Normalize underscores to spaces and strip stray quotes so that
-  // user-stored roles like '"backend_developer"' or 'backend_developer'
-  // match knowledge-base keys like 'backend developer'.
-  const tr = targetRole.toLowerCase().replace(/["']/g, '').replace(/_/g, ' ').trim();
+  // Normalize separators so that user-stored roles like '"backend_developer"',
+  // 'backend-developer' or 'backend developer' all match knowledge-base keys.
+  const tr = targetRole
+    .toLowerCase()
+    .replace(/["']/g, '')
+    .replace(/[_\-/]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
   if (containsPhrase(tokens, tr)) return 1;
 
@@ -214,8 +218,26 @@ export function roleSimilarity(jobTitle: string, targetRole: string): number {
     best = Math.max(best, 0.75);
   }
 
+  // A specific target such as "full stack software engineer" embeds a known
+  // role ("software engineer"). Without this a candidate whose goal is stated
+  // naturally never matches plain "Software Engineer" vacancies.
+  if (best === 0 && !ROLE_SYNONYMS[tr]) {
+    const embedded = Object.keys(ROLE_SYNONYMS)
+      .filter((key) => key.includes(' ') && tr.includes(key))
+      .sort((a, b) => b.length - a.length);
+    for (const key of embedded) {
+      for (const w of [key, ...(ROLE_SYNONYMS[key] || [])]) {
+        if (containsPhrase(tokens, w)) {
+          best = 0.75;
+          break;
+        }
+      }
+      if (best) break;
+    }
+  }
+
   if (best === 0) {
-    const profile = ROLE_PROFILES[tr];
+    const profile = ROLE_PROFILES[tr.replace(/ /g, '_')];
     if (profile) {
       for (const word of tokens) {
         if (word.length > 3) {
@@ -756,8 +778,8 @@ export function scoreJob(job: JobInput, prof: ProfileInput): MatchResult {
     reasons.push(`Strong role profile match (${Math.round(profileMatch * 100)}% of core skills)`);
   }
 
-  if (roleBest >= 0.9) reasons.push(`Matches your "${roleTarget}" goal (${rolePrio} priority)`);
-  else if (roleBest >= 0.6) reasons.push(`Closely related to your "${roleTarget}" goal`);
+  if (roleTarget && roleBest >= 0.9) reasons.push(`Matches your "${roleTarget}" goal (${rolePrio} priority)`);
+  else if (roleTarget && roleBest >= 0.6) reasons.push(`Closely related to your "${roleTarget}" goal`);
 
   // ── 2. Skills (30%) — with transferability ────────────────────────
 

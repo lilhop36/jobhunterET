@@ -105,6 +105,25 @@ describe('CV parsing (Phase 5)', () => {
     });
   });
 
+  describe('a project section with tech-stack lines', () => {
+    const draft = parseCv(
+      [
+        'Projects',
+        'JobHunter ET — Job search platform (personal project)',
+        'TypeScript • NestJS • Next.js • PostgreSQL',
+        '• Collects listings from 11+ sources and removes duplicates.',
+        'TaskFlow — Task manager',
+        'TypeScript • React • MongoDB',
+        '• Team tool with tasks, sprints and reports.',
+      ].join('\n'),
+    );
+
+    it('keeps the projects and ignores their stack lines', () => {
+      expect(draft.projects.map((p) => p.name)).toEqual(['JobHunter ET', 'TaskFlow']);
+      expect(draft.projects[0].description).toContain('11+ sources');
+    });
+  });
+
   it('says so when the text is not a CV at all', () => {
     const draft = parseCv('   ');
     expect(draft.skills).toEqual([]);
