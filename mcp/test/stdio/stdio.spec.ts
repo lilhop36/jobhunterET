@@ -1,10 +1,17 @@
-import { resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport, getDefaultEnvironment } from '@modelcontextprotocol/client/stdio';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const entry = resolve(process.cwd(), 'dist/index.js');
+
+// The stdio child inherits APPDATA (the SDK passes a fixed allowlist through),
+// so a developer who has run `jobpilot-mcp login` would otherwise hand a real
+// token to this test and get BACKEND_UNAVAILABLE instead of AUTH_REQUIRED.
+// Point the child at a non-existent credential file to keep the test hermetic.
+const emptyCredentialsFile = join(tmpdir(), 'jobpilot-mcp-stdio-test-no-credentials.json');
 
 let client: Client | null = null;
 
@@ -19,7 +26,11 @@ describe('stdio entry point', () => {
       command: process.execPath,
       args: [entry],
       cwd: process.cwd(),
-      env: { ...getDefaultEnvironment(), JOBPILOT_MCP_LOG_LEVEL: 'error' },
+      env: {
+        ...getDefaultEnvironment(),
+        JOBPILOT_MCP_LOG_LEVEL: 'error',
+        JOBPILOT_CREDENTIALS_FILE: emptyCredentialsFile,
+      },
       stderr: 'pipe',
     });
 
