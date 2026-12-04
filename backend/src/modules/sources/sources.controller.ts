@@ -41,7 +41,7 @@ export class SourcesController {
   /** Enqueue deep collection for a single source (non-blocking). */
   @Post(':id/collect-deep')
   collectDeep(@Param('id') id: string) {
-    const result = this.sources.enqueueCollect(id);
+    const result = this.sources.enqueueCollect(id, 'DEEP');
     if (result.conflict) throw new ConflictException(result.message);
     return result;
   }
@@ -49,7 +49,7 @@ export class SourcesController {
   /** Enqueue deep collection for ALL active sources. */
   @Post('collect-deep-all')
   collectDeepAll() {
-    return this.sources.collectAll();
+    return this.sources.collectAll('DEEP');
   }
 
   /** Get coverage report per source × category. */

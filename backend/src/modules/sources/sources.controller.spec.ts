@@ -33,6 +33,20 @@ describe('SourcesController — FR-010 manual collection', () => {
     expect(enqueueCollect).toHaveBeenCalledWith('reliefweb');
   });
 
+  it('requests DEEP mode for the deep-collection trigger', () => {
+    const ack = { enqueued: true, message: 'ethiojobs queued for collection' };
+    const { controller, enqueueCollect } = makeController(jest.fn().mockReturnValue(ack));
+    controller.collectDeep('ethiojobs');
+    expect(enqueueCollect).toHaveBeenCalledWith('ethiojobs', 'DEEP');
+  });
+
+  it('requests DEEP mode when collecting all sources deeply', () => {
+    const collectAll = jest.fn().mockReturnValue({ enqueued: 2, sources: ['a', 'b'] });
+    const controller = new SourcesController({ collectAll } as any);
+    controller.collectDeepAll();
+    expect(collectAll).toHaveBeenCalledWith('DEEP');
+  });
+
   it('is admin-only at the controller boundary', () => {
     const roles = Reflect.getMetadata('roles', SourcesController);
     const guards = Reflect.getMetadata('__guards__', SourcesController);

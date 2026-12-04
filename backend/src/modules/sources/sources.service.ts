@@ -784,9 +784,9 @@ export class SourcesService implements OnModuleInit, OnModuleDestroy {
    * Collect from a source, and if it fails, automatically retry with
    * fallback sources from the same priority tier (FR-037, resilience).
    */
-  async collectWithFallback(id: string) {
+  async collectWithFallback(id: string, mode: 'FAST' | 'DEEP' = 'FAST') {
     // Try the primary source first
-    const primaryResult = await this.collect(id);
+    const primaryResult = await this.collect(id, { mode });
     if (primaryResult.status === 'OK') {
       // Also compute health score after a successful run
       await this.computeHealthScore(id);
@@ -817,7 +817,7 @@ export class SourcesService implements OnModuleInit, OnModuleDestroy {
 
       try {
         this.logger.log(`[FALLBACK] Attempting ${fallbackId} as fallback for ${id}`);
-        const fallbackResult = await this.collect(fallbackId);
+        const fallbackResult = await this.collect(fallbackId, { mode });
         if (fallbackResult.status === 'OK') {
           this.logger.log(`[FALLBACK] ${fallbackId} succeeded as fallback — fetched ${fallbackResult.jobsFetched} jobs`);
           return {
@@ -905,7 +905,10 @@ export class SourcesService implements OnModuleInit, OnModuleDestroy {
    * refused (`conflict: true` → the controller answers HTTP 409) instead of
    * starting a second concurrent collection against the same endpoint.
    */
-  enqueueCollect(sourceId: string): { enqueued: boolean; conflict?: boolean; message: string } {
+  enqueueCollect(
+    sourceId: string,
+    mode: 'FAST' | 'DEEP' = 'FAST',
+  ): { enqueued: boolean; conflict?: boolean; message: string } {
     if (!this.isEnabled(sourceId)) {
       return { enqueued: false, message: `${sourceId} is disabled by the Ethiopia-only scope policy` };
     }
@@ -918,20 +921,20 @@ export class SourcesService implements OnModuleInit, OnModuleDestroy {
     }
     this.manualRuns.add(sourceId);
     this.queue.enqueue(sourceId, () =>
-      this.collectWithFallback(sourceId).finally(() => this.manualRuns.delete(sourceId)),
+      this.collectWithFallback(sourceId, mode).finally(() => this.manualRuns.delete(sourceId)),
     );
     return { enqueued: true, message: `${sourceId} queued for collection` };
   }
 
   /** Enqueue collection for ALL active sources (non-blocking). */
-  collectAll(): { enqueued: number; sources: string[] } {
+  collectAll(mode: 'FAST' | 'DEEP' = 'FAST'): { enqueued: number; sources: string[] } {
     const activeSources = Object.keys(this.adapters)
       .filter((id) => !id.startsWith('telegram:')) // skip Telegram for bulk
       .filter((id) => this.isEnabled(id))
       .map((id) => ({
         id,
         priorityTier: this.sourceConfigMap[id]?.priorityTier ?? 'INTERNATIONAL',
-        execute: () => this.collectWithFallback(id),
+        execute: () => this.collectWithFallback(id, mode),
       }));
     const count = this.queue.enqueueAll(activeSources);
     this.logger.log(`[QUEUE] Enqueued ${count} sources for collection`);
@@ -1079,7 +1082,7 @@ export class SourcesService implements OnModuleInit, OnModuleDestroy {
     const activeSources = dueIds.map((id) => ({
       id,
       priorityTier: 'DEEP',
-      execute: () => this.collectWithFallback(id),
+      execute: () => this.collectWithFallback(id, 'DEEP'),
     }));
 
     const count = this.queue.enqueueAll(activeSources);

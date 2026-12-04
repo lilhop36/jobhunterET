@@ -580,6 +580,16 @@ describe('SourcesService.collectWithFallback', () => {
     // Primary failed and fallbacks exhausted
     expect(result.status).toBe('FAIL');
   });
+
+  it('passes the requested mode through to collect', async () => {
+    const { service } = createService();
+    jest.spyOn(service, 'collect').mockResolvedValue({ status: 'OK' } as any);
+    jest.spyOn(service as any, 'computeHealthScore').mockResolvedValue(undefined);
+
+    await service.collectWithFallback('ethiojobs', 'DEEP');
+
+    expect((service as any).collect).toHaveBeenCalledWith('ethiojobs', { mode: 'DEEP' });
+  });
 });
 
 /**
@@ -625,7 +635,7 @@ describe('SourcesService.enqueueCollect — FR-010 manual collection lock', () =
     expect(run).not.toHaveBeenCalled();
 
     await jobs[0].execute();
-    expect(run).toHaveBeenCalledWith('reliefweb');
+    expect(run).toHaveBeenCalledWith('reliefweb', 'FAST');
 
     // The lock is released when the run settles, so the admin can trigger again.
     expect(service.enqueueCollect('reliefweb')).toMatchObject({ enqueued: true });
@@ -659,6 +669,42 @@ describe('SourcesService.enqueueCollect — FR-010 manual collection lock', () =
       enqueued: false,
       message: 'No adapter registered for telegram:unlinked',
     });
+  });
+
+  it('carries the requested mode into the queued run', async () => {
+    const { service, jobs } = withCapturedQueue();
+    const run = jest
+      .spyOn(service, 'collectWithFallback')
+      .mockResolvedValue({ status: 'OK', jobsFetched: 4 } as any);
+
+    service.enqueueCollect('ethiongojobs', 'DEEP');
+    await jobs[0].execute();
+
+    expect(run).toHaveBeenCalledWith('ethiongojobs', 'DEEP');
+  });
+});
+
+describe('SourcesService.collectDeepDue — mode propagation', () => {
+  it('enqueues due sources as DEEP runs', async () => {
+    const { service, prisma } = createService();
+    prisma.jobSource.findMany.mockResolvedValue([{ id: 'ethiongojobs', lastSuccessfulRun: null }]);
+    prisma.sourceRun.findFirst = jest.fn().mockResolvedValue(null);
+    const queued: any[] = [];
+    (service as any).queue = {
+      enqueueAll: (sources: any[]) => {
+        queued.push(...sources);
+        return sources.length;
+      },
+    };
+    const run = jest.spyOn(service, 'collectWithFallback').mockResolvedValue({ status: 'OK' } as any);
+
+    const result = await service.collectDeepDue();
+    expect(result.due).toContain('ethiongojobs');
+
+    const job = queued.find((q) => q.id === 'ethiongojobs');
+    expect(job.priorityTier).toBe('DEEP');
+    await job.execute();
+    expect(run).toHaveBeenCalledWith('ethiongojobs', 'DEEP');
   });
 });
 
