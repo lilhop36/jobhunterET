@@ -1,0 +1,22 @@
+# Free-tier deployment: Render web service + Neon Postgres.
+# Set DATABASE_URL (Neon connection string) in the Render dashboard when prompted.
+services:
+  - type: web
+    name: jobhunter-api
+    env: docker
+    plan: free
+    region: frankfurt
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        value: https://jobhunter-et.vercel.app
+      - key: APP_URL
+        value: https://jobhunter-et.vercel.app

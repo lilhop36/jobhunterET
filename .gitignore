@@ -50,3 +50,8 @@ mcp/dist/
 
 # One-off debugging scripts (tmp-*)
 backend/scripts/tmp-*
+.vercel
+.env
+.env.local
+.env.*.local
+!.env.example

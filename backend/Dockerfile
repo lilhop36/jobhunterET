@@ -6,6 +6,8 @@ FROM base AS deps
 WORKDIR /app
 COPY package.json package-lock.json* ./
 COPY prisma ./prisma/
+# Production runs PostgreSQL (Render/Neon); SQLite stays the local default.
+RUN cp prisma/schema.postgresql.prisma prisma/schema.prisma
 RUN npm ci --omit=dev
 RUN npx prisma generate
 
@@ -25,8 +27,8 @@ FROM base AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nestjs
+# Runs as root: Railway mounts the SQLite volume at /data owned by root.
+RUN mkdir -p /data
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/prisma ./prisma
@@ -34,11 +36,6 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/package.json ./
 COPY --from=builder /app/scripts ./scripts
 COPY start.sh ./start.sh
-
-# Create the SQLite database from the migration history (no schema push).
-RUN DATABASE_URL="file:./prod.db" npx --yes prisma@5.22.0 migrate deploy
-
-USER nestjs
 
 EXPOSE 3210
 
